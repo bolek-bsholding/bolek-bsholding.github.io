@@ -108,7 +108,9 @@
   // для проверки на компьютере: http://localhost:5190/?api=http://localhost:8790
   var apiParam = new URLSearchParams(location.search).get("api");
   if (isLocal && apiParam) apiUrl = apiParam.replace(/\/$/, "");
-  var isDemo = !apiUrl && (isLocal || /[?&]demo\b/.test(location.search));
+  // ?demo в адресе — показ клиенту: призы считаются в браузере, на сервер ничего не уходит
+  var isDemo = /[?&]demo\b/.test(location.search) || (!apiUrl && isLocal);
+  if (isDemo) apiUrl = "";
 
   /* ---------- язык ---------- */
   var lang = store.get("bs_lang") || (/^kk/i.test(navigator.language) ? "kk" : "ru");
@@ -339,7 +341,7 @@
         var map = { underage: "e_underage", phone_used: "e_phone_used", rate_limited: "e_rate", invalid: "e_phone" };
         return showError(map[res.error] || "e_server");
       }
-      store.set("bs_result", JSON.stringify(res));
+      if (!isDemo) store.set("bs_result", JSON.stringify(res));
       var house = $(".house");
       var r = house.getBoundingClientRect();
       var top = Math.max(0, r.bottom + window.scrollY - window.innerHeight + 24);
@@ -376,7 +378,6 @@
     return new Promise(function (resolve) {
       setTimeout(function () {
         var used = JSON.parse(store.get("bs_demo_phones") || "{}");
-        if (used[data.phone]) return resolve({ error: "phone_used" });
         var n = parseInt(store.get("bs_demo_n") || "0", 10) + 1;
         store.set("bs_demo_n", String(n));
         var prize = "gift";
@@ -439,7 +440,7 @@
     document.body.appendChild(badge);
   }
   var saved = null;
-  try { saved = JSON.parse(store.get("bs_result") || "null"); } catch (e) {}
+  if (!isDemo) try { saved = JSON.parse(store.get("bs_result") || "null"); } catch (e) {}
   if (saved && saved.prize) showResult(saved, false);
   else if (!apiUrl && !isDemo) showNotice("soon");
   else if (apiUrl) {
