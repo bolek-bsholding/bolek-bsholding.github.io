@@ -14,30 +14,38 @@
 </head>
 <body>
 
-<header class="top">
-  <div class="brand">
-    <img src="assets/bs-holding.svg" alt="BS Holding" class="brand-bs">
-    <span class="brand-x" aria-hidden="true">×</span>
-    <img src="assets/bolek.svg" alt="Бөлек coffee station" class="brand-bolek">
-  </div>
-  <div class="lang" role="group" aria-label="Язык / Тіл">
-    <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-    <button type="button" data-lang="kk" aria-pressed="false">KZ</button>
-  </div>
-</header>
+<section class="hero" id="hero">
+  <canvas class="stars" id="stars" aria-hidden="true"></canvas>
+  <span class="moon" aria-hidden="true"></span>
+  <svg class="ridge ridge-far" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 300V168l70-26 60 14 70-58 64 30 52-22 66 38 84-70 74 36 76-22 80 40 76-74 78 42 66-24 68 40 64-30 72 22v132z"/></svg>
+  <svg class="ridge ridge-near" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 300v-82l90-22 84 16 92-42 86 32 80-18 96 36 98-34 82 16 96-32 82 26 96-16 98 26 120-22v116z"/></svg>
 
-<section class="hero">
+  <header class="top">
+    <div class="brand">
+      <img src="assets/bs-holding.svg" alt="BS Holding" class="brand-bs">
+      <span class="brand-x" aria-hidden="true">×</span>
+      <img src="assets/bolek.svg" alt="Бөлек coffee station" class="brand-bolek">
+    </div>
+    <div class="lang" role="group" aria-label="Язык / Тіл">
+      <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+      <button type="button" data-lang="kk" aria-pressed="false">KZ</button>
+    </div>
+  </header>
+
   <div class="hero-text">
     <h1 data-t="title">Приз получит каждый</h1>
     <p class="lead" data-t="lead">Купили кофе в Бөлек в стаканчике с QR-кодом? Заполните форму — свет загорится в вашем окне, а в окне будет приз.</p>
+    <a class="hero-go" href="#sheet" data-t="go">Заполнить бланк</a>
   </div>
 
-  <!-- Фасад: окна рисуются из app.js -->
+  <!-- Дом: окна рисуются из app.js -->
   <figure class="house" aria-hidden="true">
+    <span class="beam"></span>
     <img class="house-sign" src="assets/easton.svg" alt="">
-    <div class="facade" id="facade"></div>
+    <div class="tower"><div class="facade" id="facade"></div></div>
     <div class="lobby"><i></i><i></i><i></i><i></i></div>
   </figure>
+  <div class="fog" aria-hidden="true"><i></i><i></i></div>
 </section>
 
 <main class="street">

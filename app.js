@@ -11,6 +11,7 @@
       p_alisa: "Умная колонка «Алиса»",
       limited: "Количество призов ограничено.",
       form_title: "Бланк участника",
+      go: "Заполнить бланк",
       f_name: "Имя",
       f_phone: "Номер телефона",
       f_age: "Возраст",
@@ -55,6 +56,7 @@
       p_alisa: "«Алиса» ақылды колонкасы",
       limited: "Сыйлықтар саны шектеулі.",
       form_title: "Қатысушы бланкі",
+      go: "Бланкті толтыру",
       f_name: "Атыңыз",
       f_phone: "Телефон нөміріңіз",
       f_age: "Жасыңыз",
@@ -159,7 +161,7 @@
 
   /* ---------- фасад: окна, свет, поиск «вашего окна» ---------- */
   var facade = $("#facade");
-  var COLS = 10, FLOORS = 8;
+  var COLS = 7, FLOORS = 8;
   var windows = [];
 
   // случайность с зерном: у каждого посетителя свой стабильный рисунок света
@@ -173,15 +175,49 @@
       for (var c = 0; c < COLS; c++) {
         var w = document.createElement("span");
         var r = rnd();
-        w.className = "win" + (r < 0.3 ? " lit" : r < 0.42 ? " dim" : "");
+        w.className = "win" + (r < 0.3 ? " lit" : r < 0.35 ? " tv" : r < 0.46 ? " dim" : "");
+        // окна загораются снизу вверх, как вечером
+        w.style.setProperty("--d", ((FLOORS - f) * 0.11 + rnd() * 0.5).toFixed(2) + "s");
         facade.appendChild(w);
         windows.push(w);
       }
-      if (f % 2 === 1 && f < FLOORS - 1) {
+      if (f < FLOORS - 1) {
         var s = document.createElement("span"); s.className = "slab"; facade.appendChild(s);
       }
     }
   }
+
+  // звёздное небо (рисуется один раз)
+  function drawStars() {
+    var c = $("#stars"); if (!c || !c.getContext) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return;
+    c.width = w * dpr; c.height = h * dpr;
+    var x = c.getContext("2d"); x.scale(dpr, dpr); x.fillStyle = "#F3E9D2";
+    var n = Math.round(w * h / 3800);
+    for (var i = 0; i < n; i++) {
+      x.globalAlpha = 0.15 + Math.random() * 0.65;
+      x.beginPath();
+      x.arc(Math.random() * w, Math.pow(Math.random(), 1.5) * h, Math.random() * 1.1 + 0.2, 0, 7);
+      x.fill();
+    }
+  }
+
+  // параллакс: горы и текст уходят медленнее страницы
+  function parallax() {
+    if (reduceMotion) return;
+    var far = $(".ridge-far"), near = $(".ridge-near"), txt = $(".hero-text"), busy = false;
+    function upd() {
+      var y = Math.min(window.scrollY, window.innerHeight * 1.2);
+      far.style.transform = "translateY(" + (y * 0.32).toFixed(1) + "px)";
+      near.style.transform = "translateY(" + (y * 0.18).toFixed(1) + "px)";
+      txt.style.transform = "translateY(" + (y * 0.22).toFixed(1) + "px)";
+      txt.style.opacity = Math.max(0, 1 - y / (window.innerHeight * 0.75)).toFixed(3);
+      busy = false;
+    }
+    window.addEventListener("scroll", function () { if (!busy) { busy = true; requestAnimationFrame(upd); } }, { passive: true });
+  }
+
 
   // окно приза: в нижней половине дома, чтобы его было видно рядом с биркой
   function pickWindow(code) {
@@ -305,9 +341,14 @@
       }
       store.set("bs_result", JSON.stringify(res));
       var house = $(".house");
-      window.scrollTo({ top: house.getBoundingClientRect().top + window.scrollY - 8, behavior: reduceMotion ? "auto" : "smooth" });
+      var r = house.getBoundingClientRect();
+      var top = Math.max(0, r.bottom + window.scrollY - window.innerHeight + 24);
+      if (r.height > window.innerHeight) top = r.top + window.scrollY - 8;
+      window.scrollTo({ top: top, behavior: reduceMotion ? "auto" : "smooth" });
+      var hero = $("#hero");
       setTimeout(function () {
-        scanTo(pickWindow(res.code)).then(function () { showResult(res, true); });
+        hero.classList.add("scanning");
+        scanTo(pickWindow(res.code)).then(function () { hero.classList.remove("scanning"); showResult(res, true); });
       }, reduceMotion ? 0 : 500);
     }).catch(function () {
       resetButton();
@@ -387,6 +428,8 @@
 
   /* ---------- старт ---------- */
   buildFacade();
+  drawStars();
+  parallax();
   applyLang();
   if (isDemo) {
     var badge = document.createElement("div");
