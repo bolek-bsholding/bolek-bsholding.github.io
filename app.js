@@ -35,6 +35,8 @@
       rules_title: "Правила акции",
       e_name: "Введите имя.",
       e_phone: "Введите номер полностью: +7 и 10 цифр.",
+      e_phone_kz: "Нужен казахстанский мобильный номер: +7 7XX …",
+      e_invalid: "Проверьте данные в бланке и попробуйте ещё раз.",
       e_age: "Введите возраст числом.",
       e_plan: "Выберите один вариант про покупку квартиры.",
       e_consent: "Отметьте согласие на обработку данных.",
@@ -80,6 +82,8 @@
       rules_title: "Акция ережелері",
       e_name: "Атыңызды жазыңыз.",
       e_phone: "Нөмірді толық жазыңыз: +7 және 10 сан.",
+      e_phone_kz: "Қазақстандық ұялы нөмір қажет: +7 7XX …",
+      e_invalid: "Бланктегі деректерді тексеріп, қайталаңыз.",
       e_age: "Жасыңызды санмен жазыңыз.",
       e_plan: "Пәтер сатып алу туралы бір нұсқаны таңдаңыз.",
       e_consent: "Деректерді өңдеуге келісімді белгілеңіз.",
@@ -303,10 +307,11 @@
     var d = phoneDigits(phone.value);
     var a = parseInt(age.value, 10);
     markInvalid(name, !name.value.trim());
-    markInvalid(phone, d.length !== 11);
+    markInvalid(phone, d.length !== 11 || d[1] !== "7");
     markInvalid(age, !(a > 0 && a < 121));
     if (!name.value.trim()) { name.focus(); return "e_name"; }
     if (d.length !== 11) { phone.focus(); return "e_phone"; }
+    if (d[1] !== "7") { phone.focus(); return "e_phone_kz"; }
     if (!(a > 0 && a < 121)) { age.focus(); return "e_age"; }
     if (a < 18) { age.focus(); return "e_underage"; }
     if (!plan) { form.querySelector("input[name=plan]").focus(); return "e_plan"; }
@@ -338,7 +343,7 @@
       if (res.error) {
         resetButton();
         if (res.error === "fund_over") return showNotice("fund_over");
-        var map = { underage: "e_underage", phone_used: "e_phone_used", rate_limited: "e_rate", invalid: "e_phone" };
+        var map = { underage: "e_underage", phone_used: "e_phone_used", rate_limited: "e_rate", invalid: "e_invalid" };
         return showError(map[res.error] || "e_server");
       }
       if (!isDemo) store.set("bs_result", JSON.stringify(res));
