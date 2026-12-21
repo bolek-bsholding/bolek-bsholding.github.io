@@ -46,6 +46,11 @@
       e_network: "Не удалось отправить бланк. Проверьте интернет и нажмите «Узнать приз» ещё раз.",
       e_server: "Сервер не ответил. Попробуйте ещё раз через минуту.",
       fund_over: "Призы закончились. Спасибо, что были с нами!",
+      f_code: "Код со стаканчика (5 цифр от баристы)",
+      e_code: "Введите 5 цифр, которые бариста написал на стаканчике.",
+      token_bad: "Код не найден или устарел. Проверьте цифры на стаканчике.",
+      token_used: "Этот код уже использован. Один кофе — один приз.",
+      e_device: "С этого телефона уже участвовали в акции.",
       soon: "Акция скоро начнётся. Сохраните стаканчик — QR-код заработает в ближайшие дни.",
       demo: "Демо: призы не настоящие"
     },
@@ -93,6 +98,11 @@
       e_network: "Бланк жіберілмеді. Интернетті тексеріп, «Сыйлықты білу» батырмасын қайта басыңыз.",
       e_server: "Сервер жауап бермеді. Бір минуттан кейін қайталаңыз.",
       fund_over: "Сыйлықтар таусылды. Бізбен болғаныңызға рақмет!",
+      f_code: "Стақандағы код (баристадан 5 сан)",
+      e_code: "Бариста стақанға жазған 5 санды енгізіңіз.",
+      token_bad: "Код табылмады немесе ескірген. Стақандағы сандарды тексеріңіз.",
+      token_used: "Бұл код пайдаланылған. Бір кофеге — бір сыйлық.",
+      e_device: "Бұл телефоннан акцияға қатысып қойған.",
       soon: "Акция жақында басталады. Стақанды сақтап қойыңыз — QR-код жақын күндері іске қосылады.",
       demo: "Демо: сыйлықтар шынайы емес"
     }
@@ -115,6 +125,7 @@
   // ?demo в адресе — показ клиенту: призы считаются в браузере, на сервер ничего не уходит
   var isDemo = /[?&]demo\b/.test(location.search) || (!apiUrl && isLocal);
   if (isDemo) apiUrl = "";
+  var needCode = false; // сервер просит одноразовый код покупки
 
   /* ---------- язык ---------- */
   var lang = store.get("bs_lang") || (/^kk/i.test(navigator.language) ? "kk" : "ru");
@@ -314,10 +325,16 @@
     if (d[1] !== "7") { phone.focus(); return "e_phone_kz"; }
     if (!(a > 0 && a < 121)) { age.focus(); return "e_age"; }
     if (a < 21) { age.focus(); return "e_underage"; }
+    markInvalid($("#f-code"), needCode && codeDigits().length !== 5);
+    if (needCode && codeDigits().length !== 5) { $("#f-code").focus(); return "e_code"; }
     if (!plan) { form.querySelector("input[name=plan]").focus(); return "e_plan"; }
     if (!consent.checked) { consent.focus(); return "e_consent"; }
     return null;
   }
+
+  function codeDigits() { return $("#f-code").value.replace(/\D/g, "").slice(0, 5); }
+  function requireCode() { needCode = true; $("#code-field").hidden = false; }
+  $("#f-code").addEventListener("input", function () { this.value = codeDigits(); });
 
   function resetButton() { btn.disabled = false; btn.textContent = t("submit"); }
 
@@ -335,6 +352,7 @@
       consent: true,
       website: $("#f-website").value,
       device: device,
+      k: codeDigits(),
       lang: lang
     };
     btn.disabled = true;
@@ -343,7 +361,8 @@
       if (res.error) {
         resetButton();
         if (res.error === "fund_over") return showNotice("fund_over");
-        var map = { underage: "e_underage", phone_used: "e_phone_used", rate_limited: "e_rate", invalid: "e_invalid" };
+        var map = { underage: "e_underage", phone_used: "e_phone_used", rate_limited: "e_rate", invalid: "e_invalid", device_used: "e_device", token_bad: "token_bad", token_used: "token_used" };
+        if (/^token_/.test(res.error)) { requireCode(); markInvalid($("#f-code"), true); $("#f-code").focus(); }
         return showError(map[res.error] || "e_server");
       }
       if (!isDemo) store.set("bs_result", JSON.stringify(res));
@@ -378,7 +397,7 @@
     });
   }
 
-  /* демо: та же очередь, что на сервере (20 подарков → крупный приз), счётчик в браузере */
+  /* демо: та же очередь, что на сервере (каждый 100-й «Алиса», каждый 50-й пылесос), счётчик в браузере */
   function demoRequest(data) {
     return new Promise(function (resolve) {
       setTimeout(function () {
@@ -386,7 +405,7 @@
         var n = parseInt(store.get("bs_demo_n") || "0", 10) + 1;
         store.set("bs_demo_n", String(n));
         var prize = "gift";
-        if (n % 21 === 0) prize = (n / 21) % 2 === 1 ? "vacuum" : "alisa";
+        if (n % 100 === 0) prize = "alisa"; else if (n % 50 === 25) prize = "vacuum";
         used[data.phone] = 1;
         store.set("bs_demo_phones", JSON.stringify(used));
         var now = new Date();
@@ -438,6 +457,7 @@
   parallax();
   applyLang();
   if (isDemo) {
+    requireCode();
     var badge = document.createElement("div");
     badge.id = "demo-badge";
     badge.textContent = t("demo");
@@ -452,6 +472,7 @@
     // призы закончились — сразу говорим об этом, а не после заполнения бланка
     fetch(apiUrl + "/api/status").then(function (r) { return r.json(); }).then(function (s) {
       if (s && s.open === false) showNotice("fund_over");
+      else if (s && s.code) requireCode();
     }).catch(function () {});
   }
 })();
